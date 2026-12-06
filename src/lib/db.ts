@@ -59,7 +59,10 @@ declare global {
 }
 
 function getConnectionConfig() {
-  const rawUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const rawUrl =
+    process.env.DATABASE_URL_POOLED ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL;
 
   if (!rawUrl || rawUrl.trim() === "") {
     throw new Error(
@@ -122,10 +125,6 @@ export async function ensureProductsTable(): Promise<void> {
   const client = await pool.connect();
 
   try {
-    await client.query("BEGIN");
-    // Advisory lock mencegah duplikasi data awal jika ada request bersamaan saat cold start
-    await client.query("SELECT pg_advisory_xact_lock(20261206)");
-
     await client.query(`
       CREATE TABLE IF NOT EXISTS products (
         id SERIAL PRIMARY KEY,
@@ -135,6 +134,9 @@ export async function ensureProductsTable(): Promise<void> {
         created_at TIMESTAMP DEFAULT NOW()
       );
     `);
+
+    await client.query("BEGIN");
+    await client.query("LOCK TABLE products IN SHARE ROW EXCLUSIVE MODE;");
 
     const countResult = await client.query<{ count: number }>(
       "SELECT COUNT(*)::int AS count FROM products;"

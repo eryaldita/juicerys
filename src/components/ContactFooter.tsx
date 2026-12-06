@@ -74,7 +74,7 @@ export default function ContactFooter() {
       {/* Bar Bawah Footer (Wajib) */}
       <div className="bg-maroon-dark border-t border-cream/15 py-5 px-4 text-center">
         <p className="text-xs sm:text-sm font-semibold text-cream tracking-wide">
-          Dibuat oleh [NAMA MAHASISWA], NIM [NIM] — Tugas Cloud Computing,
+          Dibuat oleh Ery Aldita, NIM 241011700659 — Tugas Cloud Computing,
           di-deploy di Vercel
         </p>
       </div>
