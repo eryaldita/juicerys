@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+      Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  body {
+    @apply bg-[#FFFCF7] text-slate-800 antialiased;
+  }
+}
