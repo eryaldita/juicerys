@@ -13,7 +13,7 @@ const INITIAL_PRODUCTS: Array<{
   name: string;
   price: number;
   description: string;
-  image_url?: string | null;
+  image_url: string | null;
 }> = [
   {
     name: "Strawberry Juice",
@@ -89,7 +89,6 @@ function getConnectionConfig() {
     };
   }
 
-  // Untuk Neon / Supabase di Vercel: hapus parameter sslmode yang bentrok agar TLS berjalan mulus
   let normalizedUrl = rawUrl;
   try {
     const parsed = new URL(rawUrl);
@@ -120,70 +119,80 @@ export function getPool(): Pool {
   return global.__juicerysPgPool;
 }
 
+function isMissingSchemaError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  // 42P01 = undefined_table, 42703 = undefined_column
+  return code === "42P01" || code === "42703";
+}
+
 /**
- * Otomatis membuat tabel `products` jika belum ada, menambahkan kolom `image_url`
- * jika belum tersedia, dan mengisi 6 varian jus awal (Rp10.000) saat tabel masih kosong.
+ * Hanya dipanggil jika tabel `products` atau kolom `image_url` belum ada,
+ * atau saat tabel masih kosong di inisialisasi pertama.
  */
 export async function ensureProductsTable(): Promise<void> {
-  if (global.__juicerysDbInitialized) {
-    return;
-  }
-
   const pool = getPool();
-  const client = await pool.connect();
 
-  try {
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS products (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        price INTEGER NOT NULL,
-        description TEXT,
-        image_url TEXT,
-        created_at TIMESTAMP DEFAULT NOW()
-      );
-    `);
-
-    // Pastikan kolom image_url ditambahkan jika tabel sudah pernah dibuat sebelumnya
-    await client.query(`
-      ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT;
-    `);
-
-    await client.query("BEGIN");
-    await client.query("LOCK TABLE products IN SHARE ROW EXCLUSIVE MODE;");
-
-    const countResult = await client.query<{ count: number }>(
-      "SELECT COUNT(*)::int AS count FROM products;"
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS products (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      price INTEGER NOT NULL,
+      description TEXT,
+      image_url TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
     );
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT;
+  `);
 
-    if (countResult.rows[0].count === 0) {
-      for (const item of INITIAL_PRODUCTS) {
-        await client.query(
-          `INSERT INTO products (name, price, description, image_url) VALUES ($1, $2, $3, $4);`,
-          [item.name, item.price, item.description, item.image_url ?? null]
-        );
-      }
-    }
+  const countResult = await pool.query<{ count: number }>(
+    "SELECT COUNT(*)::int AS count FROM products;"
+  );
 
-    await client.query("COMMIT");
-    global.__juicerysDbInitialized = true;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+  if (countResult.rows[0].count === 0) {
+    const values: unknown[] = [];
+    const placeholders = INITIAL_PRODUCTS.map((item, idx) => {
+      const base = idx * 4;
+      values.push(item.name, item.price, item.description, item.image_url);
+      return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4})`;
+    }).join(", ");
+
+    await pool.query(
+      `INSERT INTO products (name, price, description, image_url) VALUES ${placeholders};`,
+      values
+    );
   }
+
+  global.__juicerysDbInitialized = true;
 }
 
 export async function getAllProducts(): Promise<Product[]> {
-  await ensureProductsTable();
   const pool = getPool();
-  const result = await pool.query<Product>(
-    `SELECT id, name, price, description, image_url, created_at
-     FROM products
-     ORDER BY id ASC;`
-  );
-  return result.rows;
+  const selectQuery = `
+    SELECT id, name, price, description, image_url, created_at
+    FROM products
+    ORDER BY id ASC;
+  `;
+
+  try {
+    const result = await pool.query<Product>(selectQuery);
+
+    // Jika tabel sudah ada tapi masih kosong pada cold start pertama, isi data awal sekali saja
+    if (result.rows.length === 0 && !global.__juicerysDbInitialized) {
+      await ensureProductsTable();
+      const seeded = await pool.query<Product>(selectQuery);
+      return seeded.rows;
+    }
+
+    global.__juicerysDbInitialized = true;
+    return result.rows;
+  } catch (error) {
+    if (isMissingSchemaError(error)) {
+      await ensureProductsTable();
+      const retry = await pool.query<Product>(selectQuery);
+      return retry.rows;
+    }
+    throw error;
+  }
 }
 
 export async function createProduct(input: {
@@ -192,23 +201,33 @@ export async function createProduct(input: {
   description: string;
   image_url?: string | null;
 }): Promise<Product> {
-  await ensureProductsTable();
   const pool = getPool();
   const cleanedImageUrl =
     typeof input.image_url === "string" && input.image_url.trim() !== ""
       ? input.image_url.trim()
       : null;
 
-  const result = await pool.query<Product>(
-    `INSERT INTO products (name, price, description, image_url)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, name, price, description, image_url, created_at;`,
-    [
-      input.name.trim(),
-      Math.round(input.price),
-      input.description.trim(),
-      cleanedImageUrl,
-    ]
-  );
-  return result.rows[0];
+  const insertQuery = `
+    INSERT INTO products (name, price, description, image_url)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, price, description, image_url, created_at;
+  `;
+  const params = [
+    input.name.trim(),
+    Math.round(input.price),
+    input.description.trim(),
+    cleanedImageUrl,
+  ];
+
+  try {
+    const result = await pool.query<Product>(insertQuery, params);
+    return result.rows[0];
+  } catch (error) {
+    if (isMissingSchemaError(error)) {
+      await ensureProductsTable();
+      const retry = await pool.query<Product>(insertQuery, params);
+      return retry.rows[0];
+    }
+    throw error;
+  }
 }
