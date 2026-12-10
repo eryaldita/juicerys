@@ -3,6 +3,18 @@ import { createProduct, getAllProducts } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+function isValidImageUrl(value: string): boolean {
+  if (value.startsWith("data:image/")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   try {
     const products = await getAllProducts();
@@ -37,6 +49,8 @@ export async function POST(request: NextRequest) {
     const rawPrice = Number(body?.price);
     const description =
       typeof body?.description === "string" ? body.description.trim() : "";
+    const rawImageUrl =
+      typeof body?.image_url === "string" ? body.image_url.trim() : "";
 
     if (!name) {
       return NextResponse.json(
@@ -59,10 +73,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (rawImageUrl && !isValidImageUrl(rawImageUrl)) {
+      return NextResponse.json(
+        {
+          error:
+            "Format gambar tidak valid. Gunakan link http(s):// atau upload file gambar.",
+        },
+        { status: 400 }
+      );
+    }
+
     const newProduct = await createProduct({
       name,
       price: rawPrice,
       description,
+      image_url: rawImageUrl || null,
     });
 
     return NextResponse.json(

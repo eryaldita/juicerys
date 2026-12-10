@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/db";
 
@@ -85,6 +85,8 @@ export default function ProductSections({
   initialError = null,
 }: StorefrontProps) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [dbError, setDbError] = useState<string | null>(initialError);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -93,11 +95,73 @@ export default function ProductSections({
   const [name, setName] = useState("");
   const [price, setPrice] = useState("10000");
   const [description, setDescription] = useState("");
+
+  // State Gambar (Link atau Upload File)
+  const [imageMode, setImageMode] = useState<"url" | "file">("url");
+  const [imageUrl, setImageUrl] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [imageError, setImageError] = useState<string | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formFeedback, setFormFeedback] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
+
+  function handleSwitchImageMode(mode: "url" | "file") {
+    setImageMode(mode);
+    setImageUrl("");
+    setFileName("");
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    setImageError(null);
+    const file = e.target.files?.[0];
+    if (!file) {
+      setImageUrl("");
+      setFileName("");
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("File harus berupa gambar (JPG, PNG, WEBP, dll).");
+      e.target.value = "";
+      return;
+    }
+
+    // Batasi 1.5MB agar aman dari batas payload API Vercel (4.5MB)
+    const maxSizeBytes = 1.5 * 1024 * 1024;
+    if (file.size > maxSizeBytes) {
+      setImageError("Ukuran gambar maksimal 1,5 MB agar cepat dimuat.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImageUrl(reader.result);
+        setFileName(file.name);
+      }
+    };
+    reader.onerror = () => {
+      setImageError("Gagal membaca file gambar. Silakan coba lagi.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    setImageUrl("");
+    setFileName("");
+    setImageError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   async function refreshProducts() {
     setIsRefreshing(true);
@@ -133,6 +197,7 @@ export default function ProductSections({
           name,
           price: Number(price),
           description,
+          image_url: imageUrl.trim() || null,
         }),
       });
 
@@ -146,6 +211,7 @@ export default function ProductSections({
       setName("");
       setPrice("10000");
       setDescription("");
+      clearImage();
       setFormFeedback({
         type: "success",
         message: `Berhasil! "${result.product.name}" telah disimpan ke database PostgreSQL.`,
@@ -209,9 +275,10 @@ export default function ProductSections({
               </p>
               <p className="text-xs sm:text-sm mt-1 text-amber-800">
                 Detail: <code className="font-mono">{dbError}</code>. Pastikan
-                variabel <code className="font-mono font-bold">DATABASE_URL</code>{" "}
-                sudah diatur pada <code className="font-mono">.env.local</code>{" "}
-                atau pengaturan Environment Variables di Vercel.
+                variabel{" "}
+                <code className="font-mono font-bold">DATABASE_URL</code> sudah
+                diatur pada <code className="font-mono">.env.local</code> atau
+                pengaturan Environment Variables di Vercel.
               </p>
             </div>
           )}
@@ -237,17 +304,30 @@ export default function ProductSections({
                     key={product.id}
                     className={`group bg-white rounded-3xl border border-slate-200/80 ${visual.borderHover} shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col`}
                   >
-                    {/* Header Warna Buah */}
-                    <div
-                      className={`h-28 bg-gradient-to-r ${visual.accentBg} p-5 flex items-center justify-between text-white relative overflow-hidden`}
-                    >
-                      <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center text-3xl shadow-sm group-hover:scale-110 transition-transform">
-                        {visual.emoji}
+                    {/* Header: Gambar Produk (jika ada) atau Gradien + Emoji */}
+                    {product.image_url ? (
+                      <div className="h-44 relative overflow-hidden bg-slate-100">
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <span className="absolute top-3 right-3 text-xs font-bold uppercase tracking-wider text-white bg-black/50 backdrop-blur-sm px-3 py-1 rounded-full">
+                          Fresh Cup #{product.id}
+                        </span>
                       </div>
-                      <span className="text-xs font-bold uppercase tracking-wider bg-black/20 backdrop-blur-sm px-3 py-1 rounded-full">
-                        Fresh Cup #{product.id}
-                      </span>
-                    </div>
+                    ) : (
+                      <div
+                        className={`h-28 bg-gradient-to-r ${visual.accentBg} p-5 flex items-center justify-between text-white relative overflow-hidden`}
+                      >
+                        <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center text-3xl shadow-sm group-hover:scale-110 transition-transform">
+                          {visual.emoji}
+                        </div>
+                        <span className="text-xs font-bold uppercase tracking-wider bg-black/20 backdrop-blur-sm px-3 py-1 rounded-full">
+                          Fresh Cup #{product.id}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Konten Produk */}
                     <div className="p-6 flex-1 flex flex-col justify-between">
@@ -348,7 +428,107 @@ export default function ProductSections({
                 />
               </div>
 
-              {/* Field 3: Deskripsi */}
+              {/* Field 3: Gambar Produk (Link URL atau Upload File) */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-bold text-slate-800">
+                    Gambar Produk{" "}
+                    <span className="text-xs font-normal text-slate-400">
+                      (Opsional)
+                    </span>
+                  </label>
+
+                  {/* Toggle Link vs File */}
+                  <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchImageMode("url")}
+                      className={`px-3 py-1.5 rounded-lg transition ${
+                        imageMode === "url"
+                          ? "bg-white text-rose-600 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      🔗 Link URL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchImageMode("file")}
+                      className={`px-3 py-1.5 rounded-lg transition ${
+                        imageMode === "file"
+                          ? "bg-white text-rose-600 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      📁 Upload File
+                    </button>
+                  </div>
+                </div>
+
+                {imageMode === "url" ? (
+                  <input
+                    id="product-image-url"
+                    type="url"
+                    value={imageUrl}
+                    onChange={(e) => {
+                      setImageError(null);
+                      setImageUrl(e.target.value);
+                    }}
+                    placeholder="https://contoh.com/gambar-jus.jpg"
+                    className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 focus:outline-none transition"
+                  />
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+                    <input
+                      ref={fileInputRef}
+                      id="product-image-file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-100 file:text-rose-700 hover:file:bg-rose-200 cursor-pointer"
+                    />
+                    <p className="text-xs text-slate-500 mt-2">
+                      Format: JPG, PNG, atau WEBP (maksimal 1,5 MB).
+                      {fileName && (
+                        <span className="ml-1 font-semibold text-slate-700">
+                          Terpilih: {fileName}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                {imageError && (
+                  <p className="text-xs font-semibold text-red-600 mt-2">
+                    ⚠️ {imageError}
+                  </p>
+                )}
+
+                {/* Pratinjau Gambar */}
+                {imageUrl && (
+                  <div className="mt-3 relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img
+                      src={imageUrl}
+                      alt="Pratinjau gambar produk"
+                      onError={() =>
+                        setImageError(
+                          "Gambar gagal dimuat. Periksa kembali link URL-nya."
+                        )
+                      }
+                      className="w-full h-44 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={clearImage}
+                      className="absolute top-2.5 right-2.5 px-3 py-1 rounded-full bg-black/65 hover:bg-black/80 text-white text-xs font-bold transition"
+                    >
+                      ✕ Hapus Gambar
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Field 4: Deskripsi */}
               <div>
                 <label
                   htmlFor="product-description"
