@@ -297,7 +297,7 @@ export default function ProductSections({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {products.map((product) => {
+              {products.map((product, index) => {
                 const visual = getFruitVisual(product.name);
                 return (
                   <article
@@ -324,7 +324,7 @@ export default function ProductSections({
                       </div>
 
                       <span className="relative z-10 text-xs font-bold uppercase tracking-wider bg-black/35 backdrop-blur-md px-3 py-1 rounded-full">
-                        Fresh Cup #{product.id}
+                        Fresh Cup #{index + 1}
                       </span>
                     </div>
 
