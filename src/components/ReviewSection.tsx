@@ -11,33 +11,33 @@ interface ReviewItem {
 const REVIEWS: ReviewItem[] = [
   {
     id: 1,
-    name: "Nadia Putri Maharani",
-    role: "Mahasiswi & Pelanggan Setia",
-    favorite: "Strawberry Juice",
+    name: "Aulia Rahmawati",
+    role: "Mahasiswi",
+    favorite: "Orange Juice",
     comment:
-      "Rasanya benar-benar buah asli, bukan sirup! Strawberry Juice di Juicery's segar banget diminum siang hari habis kuliah, harganya juga cuma Rp10.000.",
-    avatarBg: "bg-pink-500",
-    initials: "NP",
+      "Paling suka sama Orange Juice-nya! Rasanya murni perasan jeruk asli, nggak bikin serik di tenggorokan, dan segar banget diminum siang-siang pas lagi nugas. Harganya juga sangat sepadan dengan kualitasnya.",
+    avatarBg: "bg-orange-500",
+    initials: "AR",
   },
   {
     id: 2,
-    name: "Rizky Pratama Wijaya",
+    name: "Dimas Saputra",
     role: "Pekerja Kantoran",
     favorite: "Avocado Juice",
     comment:
-      "Avocado Juice-nya super kental dan creamy! Porsinya pas buat ganjal perut sore hari dan kemasannya rapi serta higienis. Recommended banget!",
+      "Avocado Juice di Juicery's beneran kental dan creamy tanpa terasa enek. Kemasannya praktis, rapi, dan higienis, jadi gampang banget dibawa ke kantor buat booster energi sore hari.",
     avatarBg: "bg-emerald-600",
-    initials: "RP",
+    initials: "DS",
   },
   {
     id: 3,
-    name: "Siti Aisyah Rahma",
+    name: "Rina Kusuma",
     role: "Ibu Rumah Tangga",
     favorite: "Mango & Guava Juice",
     comment:
-      "Anak-anak di rumah suka banget sama Mango dan Guava Juice dari Juicery's. Manisnya pas alami dari buah matang dan selalu fresh setiap beli.",
-    avatarBg: "bg-orange-500",
-    initials: "SA",
+      "Selalu langganan Mango dan Guava Juice buat stok di rumah. Manisnya pas dari buah matang pilihan, bukan rasa sirup buatan. Anak-anak suka banget dan kesegarannya selalu konsisten.",
+    avatarBg: "bg-pink-500",
+    initials: "RK",
   },
 ];
 
@@ -53,8 +53,8 @@ export default function ReviewSection() {
             Review Pelanggan Juicery&apos;s
           </h2>
           <p className="text-slate-600 mt-2">
-            Cerita jujur dari para pecinta jus segar alami yang sudah merasakan
-            kesegaran Juicery&apos;s setiap hari.
+            Testimoni asli dari para pelanggan yang rutin menikmati kesegaran
+            jus buah murni Juicery&apos;s setiap hari.
           </p>
         </div>
 
