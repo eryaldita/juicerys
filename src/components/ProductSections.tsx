@@ -304,30 +304,29 @@ export default function ProductSections({
                     key={product.id}
                     className={`group bg-white rounded-3xl border border-slate-200/80 ${visual.borderHover} shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col`}
                   >
-                    {/* Header: Gambar Produk (jika ada) atau Gradien + Emoji */}
-                    {product.image_url ? (
-                      <div className="h-44 relative overflow-hidden bg-slate-100">
-                        <img
-                          src={product.image_url}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <span className="absolute top-3 right-3 text-xs font-bold uppercase tracking-wider text-white bg-black/50 backdrop-blur-sm px-3 py-1 rounded-full">
-                          Fresh Cup #{product.id}
-                        </span>
+                    {/* Header Banner: Foto Produk (jika ada) di belakang, Ikon & Badge tetap tampil */}
+                    <div
+                      className={`h-36 bg-gradient-to-r ${visual.accentBg} p-5 flex items-center justify-between text-white relative overflow-hidden`}
+                    >
+                      {product.image_url && (
+                        <>
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/20 to-black/40" />
+                        </>
+                      )}
+
+                      <div className="relative z-10 w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-md border border-white/30 flex items-center justify-center text-3xl shadow-sm group-hover:scale-110 transition-transform">
+                        {visual.emoji}
                       </div>
-                    ) : (
-                      <div
-                        className={`h-28 bg-gradient-to-r ${visual.accentBg} p-5 flex items-center justify-between text-white relative overflow-hidden`}
-                      >
-                        <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center text-3xl shadow-sm group-hover:scale-110 transition-transform">
-                          {visual.emoji}
-                        </div>
-                        <span className="text-xs font-bold uppercase tracking-wider bg-black/20 backdrop-blur-sm px-3 py-1 rounded-full">
-                          Fresh Cup #{product.id}
-                        </span>
-                      </div>
-                    )}
+
+                      <span className="relative z-10 text-xs font-bold uppercase tracking-wider bg-black/35 backdrop-blur-md px-3 py-1 rounded-full">
+                        Fresh Cup #{product.id}
+                      </span>
+                    </div>
 
                     {/* Konten Produk */}
                     <div className="p-6 flex-1 flex flex-col justify-between">
