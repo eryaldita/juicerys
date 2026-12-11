@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface FlavorTheme {
   id: string;
@@ -173,6 +173,15 @@ export default function HeroSection() {
   const activeFlavor = FLAVOR_THEMES[activeIndex];
   const nextIndex = (activeIndex + 1) % FLAVOR_THEMES.length;
   const nextFlavor = FLAVOR_THEMES[nextIndex];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setDirection("next");
+      setActiveIndex((prev) => (prev + 1) % FLAVOR_THEMES.length);
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [activeIndex]);
 
   const handlePrev = () => {
     setDirection("prev");
