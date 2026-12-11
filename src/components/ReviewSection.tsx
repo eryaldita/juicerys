@@ -39,6 +39,16 @@ const REVIEWS: ReviewItem[] = [
     avatarBg: "bg-pink-500",
     initials: "RK",
   },
+  {
+    id: 4,
+    name: "Fajar Nugroho",
+    role: "Mahasiswa",
+    favorite: "Apple Juice",
+    comment:
+      "Apple Juice-nya segar banget dan rasa manisnya ringan alami. Cocok banget diminum dingin setelah olahraga atau aktivitas seharian di kampus!",
+    avatarBg: "bg-rose-600",
+    initials: "FN",
+  },
 ];
 
 export default function ReviewSection() {
@@ -58,7 +68,7 @@ export default function ReviewSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {REVIEWS.map((review) => (
             <div
               key={review.id}
