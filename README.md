@@ -5,7 +5,7 @@ Aplikasi web full-stack menggunakan **Next.js 14 (App Router)**, **TypeScript**,
 ## ✨ Fitur Utama
 - **Navbar Sticky & Responsif**: Navigasi cepat ke *Home, Produk, Tambah Produk, Review, Kontak*.
 - **Hero Section Interaktif (6 Tema Buah)**: Ubah warna latar gradien secara dinamis untuk *Strawberry, Avocado, Orange, Apple, Mango,* dan *Guava*.
-- **Katalog Produk Real-Time (PostgreSQL)**: Menampilkan seluruh produk jus dalam format Rupiah beserta total jumlah produk.
+- **Katalog Produk Real-Time (PostgreSQL)**: Menampilkan seluruh  produk jus dalam format Rupiah beserta total jumlah produk.
 - **Auto-Init & Auto-Seed Database**: Otomatis membuat tabel `products` dan mengisi 6 varian jus awal (`Rp10.000`) saat pertama kali diakses.
 - **Formulir Tambah Produk**: Menambahkan varian produk baru langsung ke PostgreSQL tanpa login/pembayaran dan memperbarui katalog otomatis.
 - **Health Check Endpoint (`/health`)**: Memverifikasi koneksi database menggunakan `SELECT 1`.
